@@ -8,7 +8,7 @@ Preview the detected chapters and cast (no audio, no model needed)::
 
 Produce chapter MP3s with the real local model::
 
-    narrator run book.pdf --backend kokoro --out audiobook/
+    narrator run book.pdf --backend voxtral --out audiobook/
 
 Dry-run the whole pipeline with the dependency-free silent backend::
 
@@ -86,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     def add_common(p):
         p.add_argument("pdf", help="Path to the input PDF")
         p.add_argument("-c", "--config", help="Path to a YAML config file")
-        p.add_argument("--backend", choices=["silent", "espeak", "kokoro", "voxtral"],
+        p.add_argument("--backend", choices=["silent", "espeak", "voxtral"],
                        help="TTS backend")
         p.add_argument("--single-voice", action="store_true",
                        help="Read everything in the narrator voice")

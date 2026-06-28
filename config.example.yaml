@@ -3,7 +3,7 @@
 
 input_pdf: null            # usually provided on the command line
 out_dir: audiobook
-backend: voxtral           # silent | espeak | kokoro | voxtral
+backend: voxtral           # silent | espeak | voxtral
 sample_rate: 24000
 speed: 1.0
 # Voxtral (Mistral TTS): defaults target the hosted API; set MISTRAL_API_KEY.

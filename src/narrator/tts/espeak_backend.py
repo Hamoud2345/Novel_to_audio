@@ -1,8 +1,8 @@
 """Offline TTS via the espeak-ng system binary.
 
-Lower fidelity than Kokoro (it's a formant synthesizer, so it sounds robotic),
-but it needs **no model download** and runs anywhere espeak-ng is installed —
-which makes it a great way to *hear* multi-voice routing immediately. espeak-ng
+Low fidelity (it's a formant synthesizer, so it sounds robotic), but it needs
+**no model and no network** and runs anywhere espeak-ng is installed — which
+makes it a great way to *hear* multi-voice routing offline. espeak-ng
 ships male/female voice "variants" (``+m1``…``+m7``, ``+f1``…``+f5``) that we map
 to the pipeline's internal voice ids.
 

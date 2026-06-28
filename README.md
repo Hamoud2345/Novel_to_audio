@@ -1,29 +1,29 @@
 # narrator
 
-Turn a novel (PDF) into a **multi-voice audiobook** using local, open-source
+Turn a novel (PDF) into a **multi-voice audiobook** using **Mistral's Voxtral**
 text-to-speech. The narrator reads the prose, detects who is speaking each line
-of dialogue, and gives each character their own voice — all offline, no API keys.
+of dialogue, and gives each character their own voice.
 
 ```
 PDF ──▶ extract ──▶ clean ──▶ chapters ──▶ segment ──▶ attribute ──▶ cast ──▶ synth ──▶ assemble ──▶ chapter MP3s
-       (pypdf)    (de-hyphenate,  (Chapter N /  (narration vs   (who speaks  (speaker→  (local   (concat +
+       (pypdf)    (de-hyphenate,  (Chapter N /  (narration vs   (who speaks  (speaker→  (Voxtral (concat +
                    strip headers)  ROMAN)        "dialogue")      each line)   voice)    TTS)     pauses)
 ```
 
 ## Why this design
 
-- **Local & free.** The real voice engine is [Kokoro](https://github.com/hexgrad/kokoro)
-  (~82M params, Apache-2.0, runs on CPU) with many male/female English voices —
-  ideal for casting characters.
+- **Voxtral, the only model.** The voice engine is [Mistral Voxtral TTS](https://mistral.ai/news/voxtral-tts/)
+  — top-tier quality (beats ElevenLabs Flash v2.5 in human evals), 20+ preset
+  voices, voice cloning, and emotion variants. Reached over HTTP, so the package
+  adds **no Python TTS dependencies**.
+- **Run it your way.** The same backend targets the **Mistral hosted API**
+  (default; just a key) or a **local server** (`vllm serve` on a 16GB+ GPU, or the
+  CPU `voxtral-server`) — switch by changing `voxtral_base_url`.
 - **Pluggable backends.** TTS sits behind a small interface
-  (`narrator.tts.base.TTSBackend`). Four are included:
-  - **`voxtral`** — Mistral's Voxtral-4B-TTS (open-weight, CC BY-NC 4.0); top-tier
-    quality, served over an OpenAI-compatible endpoint (local vLLM or Mistral API).
-    Needs a 16GB+ GPU locally, or an API key.
-  - **`kokoro`** — high-quality local neural voices (downloads ~330MB of weights
-    from HuggingFace on first run; runs on CPU).
-  - **`espeak`** — fully offline formant synthesis via the `espeak-ng` binary.
-    Robotic, but **no download** and real multi-voice audio anywhere.
+  (`narrator.tts.base.TTSBackend`):
+  - **`voxtral`** — Mistral Voxtral TTS. The real model.
+  - **`espeak`** — offline formant synth via the `espeak-ng` binary; robotic, no
+    network, handy for a quick local preview.
   - **`silent`** — dependency-free, renders correctly-timed silence for dev/CI.
 - **No ffmpeg required.** MP3 output is encoded with `lameenc` (a pip wheel).
 - **Multi-voice without an LLM.** Dialogue attribution uses speech-verb tags
@@ -34,13 +34,14 @@ PDF ──▶ extract ──▶ clean ──▶ chapters ──▶ segment ─�
 ## Install
 
 ```bash
-pip install -e .            # core pipeline (silent backend works immediately)
-pip install -e ".[kokoro]"  # add the real local neural TTS
+pip install -e .            # core pipeline (silent/espeak/voxtral backends)
+pip install -e ".[mistral]" # add the official mistralai SDK (for the demo script)
 pip install -e ".[dev]"     # tests
 ```
 
-For the best Kokoro quality, also install the `espeak-ng` system package
-(used to pronounce out-of-vocabulary words), e.g. `apt install espeak-ng`.
+The `voxtral` backend itself needs no extra packages — just a Mistral API key
+(`export MISTRAL_API_KEY=...`) or a reachable local server. The optional `espeak`
+backend needs the `espeak-ng` system package (`apt install espeak-ng`).
 
 ## Usage
 
@@ -61,14 +62,8 @@ Cast (3):
   Mary       -> f1
 ```
 
-Render the audiobook with the real local model:
-
-```bash
-narrator run book.pdf --backend kokoro --out audiobook/
-```
-
-Render with **Voxtral (Mistral TTS)** — highest quality. By default this targets
-the **Mistral hosted API**; just provide a key (no GPU needed):
+Render the audiobook with **Voxtral (Mistral TTS)** — the real model. By default
+this targets the **Mistral hosted API**; just provide a key (no GPU needed):
 
 ```bash
 export MISTRAL_API_KEY=...        # from https://console.mistral.ai/
@@ -96,10 +91,10 @@ narrator run book.pdf --backend voxtral \
 voxtral_model: mistralai/Voxtral-4B-TTS-2603')
 ```
 No GPU? The community CPU port (`voxtral-server` / `voxtral-tts.c`) exposes the
-same API — experimental and slow, good for overnight batches. For fast CPU
-rendering, prefer `kokoro`.
+same API — experimental and slow, good for overnight batches.
 
-Render real audio offline with no downloads (needs `espeak-ng` installed):
+Preview offline with no network (needs `espeak-ng` installed) — robotic but real
+multi-voice audio:
 
 ```bash
 narrator run book.pdf --backend espeak --out audiobook/
@@ -111,11 +106,6 @@ correctly-timed silent MP3s plus a `manifest.json` and `cast.txt`):
 ```bash
 narrator run book.pdf --backend silent --out draft/
 ```
-
-> **Note on `kokoro`:** the model weights are fetched from `huggingface.co` on
-> first use. In a restricted/offline environment that blocks HuggingFace, either
-> pre-download the model where you have access (set `HF_HOME` and copy the cache
-> in) or use the `espeak` backend, which needs no download.
 
 Single-voice (classic audiobook) instead of multi-voice:
 
@@ -155,8 +145,9 @@ src/narrator/
   extract/             # pdf.py (pypdf), clean.py (de-hyphenate, strip headers)
   structure/           # chapters.py, segment.py, attribution.py, model.py
   voices/              # gender.py (heuristic), casting.py (speaker -> voice)
-  tts/                 # base.py, silent.py, kokoro_backend.py
+  tts/                 # base.py, voxtral_backend.py, espeak_backend.py, silent.py
   audio/               # assemble.py (pauses + lameenc MP3)
+scripts/               # mistral_tts_demo.py (quick Voxtral demo)
 tests/                 # pytest suite for every stage + end-to-end
 ```
 

@@ -10,11 +10,11 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Novel_to_audio" }]
-keywords = ["tts", "audiobook", "narrator", "kokoro", "text-to-speech"]
+keywords = ["tts", "audiobook", "narrator", "voxtral", "mistral", "text-to-speech"]
 
-# Core dependencies are intentionally light and have no system (apt) requirements,
-# so the full pipeline runs anywhere with the `silent` backend. The real TTS model
-# lives behind the optional [kokoro] extra.
+# The TTS model is Mistral's Voxtral, reached over HTTP (stdlib only) — so it
+# adds no Python dependencies here. Core deps are intentionally light and have
+# no system (apt) requirements; the full pipeline runs anywhere.
 dependencies = [
     "numpy>=1.24",
     "pypdf>=4.0",
@@ -23,16 +23,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Local neural TTS. Kokoro is ~82M params and runs on CPU.
-# Note: kokoro phonemization falls back to `espeak-ng` for out-of-vocabulary words,
-# so installing the `espeak-ng` system package is recommended for best quality.
-kokoro = [
-    "kokoro>=0.9",
-    "soundfile>=0.12",
-    "torch>=2.1",
+# The 'voxtral' and 'espeak' backends need no Python package: voxtral talks to
+# the Mistral API / a local server over HTTP, and espeak uses the espeak-ng
+# *system* binary (apt/brew). scripts/mistral_tts_demo.py optionally uses the
+# official `mistralai` SDK.
+mistral = [
+    "mistralai>=1.0",
 ]
-# The 'espeak' backend needs only the espeak-ng *system* binary (apt/brew),
-# no Python package — so it has no entry here.
 dev = [
     "pytest>=7.4",
 ]

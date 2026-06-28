@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-# Kokoro (and the silent backend, to match) produce 24 kHz audio.
+# Voxtral (and the silent backend, to match) produce 24 kHz audio.
 DEFAULT_SAMPLE_RATE = 24_000
 
 
@@ -37,7 +37,7 @@ class Config:
     out_dir: Path = Path("audiobook")
 
     # --- TTS ---
-    backend: str = "silent"           # "silent" | "espeak" | "kokoro" | "voxtral"
+    backend: str = "silent"           # "silent" | "espeak" | "voxtral"
     sample_rate: int = DEFAULT_SAMPLE_RATE
     speed: float = 1.0                # playback rate multiplier for the model
 
