@@ -31,6 +31,8 @@ kokoro = [
     "soundfile>=0.12",
     "torch>=2.1",
 ]
+# The 'espeak' backend needs only the espeak-ng *system* binary (apt/brew),
+# no Python package — so it has no entry here.
 dev = [
     "pytest>=7.4",
 ]

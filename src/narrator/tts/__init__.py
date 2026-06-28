@@ -16,11 +16,17 @@ def get_backend(name: str, config) -> TTSBackend:
         from .silent import SilentBackend
 
         return SilentBackend(sample_rate=config.sample_rate)
+    if name == "espeak":
+        from .espeak_backend import EspeakBackend
+
+        return EspeakBackend(config)
     if name == "kokoro":
         from .kokoro_backend import KokoroBackend
 
         return KokoroBackend(config)
-    raise ValueError(f"Unknown TTS backend: {name!r} (choose 'silent' or 'kokoro')")
+    raise ValueError(
+        f"Unknown TTS backend: {name!r} (choose 'silent', 'espeak' or 'kokoro')"
+    )
 
 
 __all__ = ["TTSBackend", "get_backend"]

@@ -16,9 +16,12 @@ PDF ──▶ extract ──▶ clean ──▶ chapters ──▶ segment ─�
   (~82M params, Apache-2.0, runs on CPU) with many male/female English voices —
   ideal for casting characters.
 - **Pluggable backends.** TTS sits behind a small interface
-  (`narrator.tts.base.TTSBackend`). A dependency-free **`silent`** backend renders
-  correctly-timed audio so the whole pipeline runs and is tested anywhere — no
-  model, no GPU, no system packages.
+  (`narrator.tts.base.TTSBackend`). Three are included:
+  - **`kokoro`** — high-quality local neural voices (downloads ~330MB of weights
+    from HuggingFace on first run).
+  - **`espeak`** — fully offline formant synthesis via the `espeak-ng` binary.
+    Robotic, but **no download** and real multi-voice audio anywhere.
+  - **`silent`** — dependency-free, renders correctly-timed silence for dev/CI.
 - **No ffmpeg required.** MP3 output is encoded with `lameenc` (a pip wheel).
 - **Multi-voice without an LLM.** Dialogue attribution uses speech-verb tags
   (`"…," said Holmes`), pronoun resolution (`"…," he muttered` → most recent male
@@ -61,12 +64,23 @@ Render the audiobook with the real local model:
 narrator run book.pdf --backend kokoro --out audiobook/
 ```
 
+Render real audio offline with no downloads (needs `espeak-ng` installed):
+
+```bash
+narrator run book.pdf --backend espeak --out audiobook/
+```
+
 Dry-run the entire pipeline with the dependency-free backend (produces
 correctly-timed silent MP3s plus a `manifest.json` and `cast.txt`):
 
 ```bash
 narrator run book.pdf --backend silent --out draft/
 ```
+
+> **Note on `kokoro`:** the model weights are fetched from `huggingface.co` on
+> first use. In a restricted/offline environment that blocks HuggingFace, either
+> pre-download the model where you have access (set `HF_HOME` and copy the cache
+> in) or use the `espeak` backend, which needs no download.
 
 Single-voice (classic audiobook) instead of multi-voice:
 
