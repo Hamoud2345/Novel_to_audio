@@ -16,9 +16,12 @@ PDF ──▶ extract ──▶ clean ──▶ chapters ──▶ segment ─�
   (~82M params, Apache-2.0, runs on CPU) with many male/female English voices —
   ideal for casting characters.
 - **Pluggable backends.** TTS sits behind a small interface
-  (`narrator.tts.base.TTSBackend`). Three are included:
+  (`narrator.tts.base.TTSBackend`). Four are included:
+  - **`voxtral`** — Mistral's Voxtral-4B-TTS (open-weight, CC BY-NC 4.0); top-tier
+    quality, served over an OpenAI-compatible endpoint (local vLLM or Mistral API).
+    Needs a 16GB+ GPU locally, or an API key.
   - **`kokoro`** — high-quality local neural voices (downloads ~330MB of weights
-    from HuggingFace on first run).
+    from HuggingFace on first run; runs on CPU).
   - **`espeak`** — fully offline formant synthesis via the `espeak-ng` binary.
     Robotic, but **no download** and real multi-voice audio anywhere.
   - **`silent`** — dependency-free, renders correctly-timed silence for dev/CI.
@@ -63,6 +66,19 @@ Render the audiobook with the real local model:
 ```bash
 narrator run book.pdf --backend kokoro --out audiobook/
 ```
+
+Render with **Voxtral (Mistral TTS)** — highest quality. Start a server, then run:
+
+```bash
+# Local, open-weight (needs vLLM >= 0.18 + vllm-omni and a 16GB+ GPU):
+vllm serve mistralai/Voxtral-4B-TTS-2603 --omni        # serves :8000/v1
+
+narrator run book.pdf --backend voxtral --out audiobook/
+# Mistral API instead of local: set voxtral_base_url + MISTRAL_API_KEY in config.
+```
+
+Map characters to the server's voices via `voxtral_voices` in the config, e.g.
+`{ "m1": "...", "f1": "..." }` (and `voice_overrides` to pin specific speakers).
 
 Render real audio offline with no downloads (needs `espeak-ng` installed):
 

@@ -24,8 +24,13 @@ def get_backend(name: str, config) -> TTSBackend:
         from .kokoro_backend import KokoroBackend
 
         return KokoroBackend(config)
+    if name == "voxtral":
+        from .voxtral_backend import VoxtralBackend
+
+        return VoxtralBackend(config)
     raise ValueError(
-        f"Unknown TTS backend: {name!r} (choose 'silent', 'espeak' or 'kokoro')"
+        f"Unknown TTS backend: {name!r} "
+        "(choose 'silent', 'espeak', 'kokoro' or 'voxtral')"
     )
 
 

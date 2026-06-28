@@ -37,9 +37,18 @@ class Config:
     out_dir: Path = Path("audiobook")
 
     # --- TTS ---
-    backend: str = "silent"           # "silent" | "kokoro"
+    backend: str = "silent"           # "silent" | "espeak" | "kokoro" | "voxtral"
     sample_rate: int = DEFAULT_SAMPLE_RATE
     speed: float = 1.0                # playback rate multiplier for the model
+
+    # --- Voxtral (Mistral TTS) backend ---
+    # Works against a local vLLM server (`vllm serve mistralai/Voxtral-4B-TTS-2603
+    # --omni`) or the Mistral API — both expose an OpenAI-compatible endpoint.
+    voxtral_base_url: str = "http://localhost:8000/v1"
+    voxtral_api_key: str | None = None          # falls back to $MISTRAL_API_KEY
+    voxtral_model: str = "mistralai/Voxtral-4B-TTS-2603"
+    # internal voice id -> a voice name the server exposes (override per book).
+    voxtral_voices: dict[str, str] = field(default_factory=dict)
 
     # --- Voices ---
     # Internal "role" voice ids; the chosen backend maps these to concrete voices.

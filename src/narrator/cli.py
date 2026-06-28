@@ -86,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     def add_common(p):
         p.add_argument("pdf", help="Path to the input PDF")
         p.add_argument("-c", "--config", help="Path to a YAML config file")
-        p.add_argument("--backend", choices=["silent", "espeak", "kokoro"],
+        p.add_argument("--backend", choices=["silent", "espeak", "kokoro", "voxtral"],
                        help="TTS backend")
         p.add_argument("--single-voice", action="store_true",
                        help="Read everything in the narrator voice")
