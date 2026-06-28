@@ -77,6 +77,12 @@ narrator run book.pdf --backend voxtral --out audiobook/
 # Mistral API instead of local: set voxtral_base_url + MISTRAL_API_KEY in config.
 ```
 
+**No GPU?** Voxtral also runs on CPU via the community C/C++ inference
+(`voxtral-server` / `voxtral-tts.c`), which exposes the *same* OpenAI-compatible
+API — so this backend works against it unchanged; just point `voxtral_base_url`
+at that server. It's experimental and unoptimized, so it suits batch/overnight
+rendering rather than interactive use. For a fast CPU option, prefer `kokoro`.
+
 Map characters to the server's voices via `voxtral_voices` in the config, e.g.
 `{ "m1": "...", "f1": "..." }` (and `voice_overrides` to pin specific speakers).
 
