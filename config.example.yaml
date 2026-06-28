@@ -3,9 +3,16 @@
 
 input_pdf: null            # usually provided on the command line
 out_dir: audiobook
-backend: kokoro            # "kokoro" (real local TTS) or "silent" (dry run)
+backend: voxtral           # silent | espeak | kokoro | voxtral
 sample_rate: 24000
 speed: 1.0
+# Voxtral (Mistral TTS): defaults target the hosted API; set MISTRAL_API_KEY.
+# Leave voxtral_voices empty to auto-assign by gender from your account catalog,
+# or pin e.g. {m1: en_paul_neutral, f1: gb_jane_neutral}.
+voxtral_base_url: https://api.mistral.ai/v1
+voxtral_api_key: null
+voxtral_model: voxtral-mini-tts-2603
+voxtral_voices: {}
 narrator_voice: narrator
 male_voice_pool:
 - m1

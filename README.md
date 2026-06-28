@@ -67,24 +67,37 @@ Render the audiobook with the real local model:
 narrator run book.pdf --backend kokoro --out audiobook/
 ```
 
-Render with **Voxtral (Mistral TTS)** — highest quality. Start a server, then run:
+Render with **Voxtral (Mistral TTS)** — highest quality. By default this targets
+the **Mistral hosted API**; just provide a key (no GPU needed):
 
 ```bash
-# Local, open-weight (needs vLLM >= 0.18 + vllm-omni and a 16GB+ GPU):
-vllm serve mistralai/Voxtral-4B-TTS-2603 --omni        # serves :8000/v1
-
+export MISTRAL_API_KEY=...        # from https://console.mistral.ai/
 narrator run book.pdf --backend voxtral --out audiobook/
-# Mistral API instead of local: set voxtral_base_url + MISTRAL_API_KEY in config.
 ```
 
-**No GPU?** Voxtral also runs on CPU via the community C/C++ inference
-(`voxtral-server` / `voxtral-tts.c`), which exposes the *same* OpenAI-compatible
-API — so this backend works against it unchanged; just point `voxtral_base_url`
-at that server. It's experimental and unoptimized, so it suits batch/overnight
-rendering rather than interactive use. For a fast CPU option, prefer `kokoro`.
+The backend **discovers your account's voices** (`GET /v1/audio/voices`) and
+auto-assigns them by gender — `m*` → male, `f*` → female, narrator → neutral —
+so casting works out of the box. Pin specific voices with `voxtral_voices` in the
+config (internal id → a voice `id` or `slug`, e.g. `{ "m1": "en_paul_neutral" }`).
+Each voice is tried by UUID `id` first, then `slug`.
 
-Map characters to the server's voices via `voxtral_voices` in the config, e.g.
-`{ "m1": "...", "f1": "..." }` (and `voice_overrides` to pin specific speakers).
+Hear it in ~2 minutes without the full pipeline:
+
+```bash
+pip install mistralai && export MISTRAL_API_KEY=...
+python scripts/mistral_tts_demo.py     # lists voices, writes voxtral_*.mp3
+```
+
+**Run it locally instead** (open-weight, CC BY-NC 4.0): point at a local server —
+```bash
+vllm serve mistralai/Voxtral-4B-TTS-2603 --omni        # needs vLLM>=0.18 + 16GB GPU
+narrator run book.pdf --backend voxtral \
+  -c <(echo 'voxtral_base_url: http://localhost:8000/v1
+voxtral_model: mistralai/Voxtral-4B-TTS-2603')
+```
+No GPU? The community CPU port (`voxtral-server` / `voxtral-tts.c`) exposes the
+same API — experimental and slow, good for overnight batches. For fast CPU
+rendering, prefer `kokoro`.
 
 Render real audio offline with no downloads (needs `espeak-ng` installed):
 
