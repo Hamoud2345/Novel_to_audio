@@ -1,0 +1,141 @@
+# narrator
+
+Turn a novel (PDF) into a **multi-voice audiobook** using local, open-source
+text-to-speech. The narrator reads the prose, detects who is speaking each line
+of dialogue, and gives each character their own voice — all offline, no API keys.
+
+```
+PDF ──▶ extract ──▶ clean ──▶ chapters ──▶ segment ──▶ attribute ──▶ cast ──▶ synth ──▶ assemble ──▶ chapter MP3s
+       (pypdf)    (de-hyphenate,  (Chapter N /  (narration vs   (who speaks  (speaker→  (local   (concat +
+                   strip headers)  ROMAN)        "dialogue")      each line)   voice)    TTS)     pauses)
+```
+
+## Why this design
+
+- **Local & free.** The real voice engine is [Kokoro](https://github.com/hexgrad/kokoro)
+  (~82M params, Apache-2.0, runs on CPU) with many male/female English voices —
+  ideal for casting characters.
+- **Pluggable backends.** TTS sits behind a small interface
+  (`narrator.tts.base.TTSBackend`). A dependency-free **`silent`** backend renders
+  correctly-timed audio so the whole pipeline runs and is tested anywhere — no
+  model, no GPU, no system packages.
+- **No ffmpeg required.** MP3 output is encoded with `lameenc` (a pip wheel).
+- **Multi-voice without an LLM.** Dialogue attribution uses speech-verb tags
+  (`"…," said Holmes`), pronoun resolution (`"…," he muttered` → most recent male
+  speaker), and turn-taking in untagged exchanges. Name variants are unified
+  (`Captain Reynolds` → `Reynolds`).
+
+## Install
+
+```bash
+pip install -e .            # core pipeline (silent backend works immediately)
+pip install -e ".[kokoro]"  # add the real local neural TTS
+pip install -e ".[dev]"     # tests
+```
+
+For the best Kokoro quality, also install the `espeak-ng` system package
+(used to pronounce out-of-vocabulary words), e.g. `apt install espeak-ng`.
+
+## Usage
+
+Preview the detected chapters and cast — fast, needs no model:
+
+```bash
+narrator cast book.pdf
+```
+
+```
+Chapters (2):
+  [01] Chapter 1  (9 segments, 4 dialogue)
+  [02] Chapter 2  (9 segments, 5 dialogue)
+
+Cast (3):
+  Narrator   -> narrator
+  Reynolds   -> m1
+  Mary       -> f1
+```
+
+Render the audiobook with the real local model:
+
+```bash
+narrator run book.pdf --backend kokoro --out audiobook/
+```
+
+Dry-run the entire pipeline with the dependency-free backend (produces
+correctly-timed silent MP3s plus a `manifest.json` and `cast.txt`):
+
+```bash
+narrator run book.pdf --backend silent --out draft/
+```
+
+Single-voice (classic audiobook) instead of multi-voice:
+
+```bash
+narrator run book.pdf --single-voice
+```
+
+### Config file
+
+All tuning lives in `narrator.config.Config` and can be supplied as YAML
+(see [`config.example.yaml`](config.example.yaml)):
+
+```bash
+narrator run book.pdf -c config.example.yaml
+```
+
+You can pin specific characters to specific voices via `voice_overrides`, e.g.
+`{ "Sherlock": "m1", "Watson": "m2" }`.
+
+## Output
+
+```
+audiobook/
+  01_Chapter_1.mp3
+  02_Chapter_2.mp3
+  manifest.json     # source, backend, sample rate, full cast, per-chapter stats
+  cast.txt          # human-readable speaker -> voice mapping
+```
+
+## Project layout
+
+```
+src/narrator/
+  config.py            # Config dataclass (+ YAML)
+  pipeline.py          # orchestration: narrate(), cast_preview()
+  cli.py               # `narrator run` / `narrator cast`
+  extract/             # pdf.py (pypdf), clean.py (de-hyphenate, strip headers)
+  structure/           # chapters.py, segment.py, attribution.py, model.py
+  voices/              # gender.py (heuristic), casting.py (speaker -> voice)
+  tts/                 # base.py, silent.py, kokoro_backend.py
+  audio/               # assemble.py (pauses + lameenc MP3)
+tests/                 # pytest suite for every stage + end-to-end
+```
+
+## How dialogue attribution works
+
+Each dialogue segment is assigned a speaker by, in order of confidence:
+
+1. **Explicit tag** — a speech verb next to a name: `"…," said Holmes` or
+   `Watson asked, "…"`.
+2. **Pronoun tag** — `"…," he muttered` resolves to the most recently mentioned
+   male character (and likewise she/they).
+3. **Turn-taking** — an untagged back-and-forth alternates between the two most
+   recent distinct speakers.
+
+Anything still unresolved keeps a single stable "unknown speaker" voice. This is
+a heuristic, not perfect; for tricky books, set `voice_overrides` or run
+`narrator cast` to inspect and adjust.
+
+## Testing
+
+```bash
+pytest
+```
+
+The suite covers cleaning, chaptering, segmentation, attribution (tags,
+pronouns, turn-taking, title unification), casting determinism, MP3 assembly,
+and a full end-to-end run on synthetic pages.
+
+## License
+
+MIT.

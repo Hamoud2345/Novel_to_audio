@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "narrator"
+version = "0.1.0"
+description = "Turn a novel (PDF) into a multi-voice audiobook using local, open-source text-to-speech."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Novel_to_audio" }]
+keywords = ["tts", "audiobook", "narrator", "kokoro", "text-to-speech"]
+
+# Core dependencies are intentionally light and have no system (apt) requirements,
+# so the full pipeline runs anywhere with the `silent` backend. The real TTS model
+# lives behind the optional [kokoro] extra.
+dependencies = [
+    "numpy>=1.24",
+    "pypdf>=4.0",
+    "lameenc>=1.7",   # MP3 encoding without an ffmpeg system dependency
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# Local neural TTS. Kokoro is ~82M params and runs on CPU.
+# Note: kokoro phonemization falls back to `espeak-ng` for out-of-vocabulary words,
+# so installing the `espeak-ng` system package is recommended for best quality.
+kokoro = [
+    "kokoro>=0.9",
+    "soundfile>=0.12",
+    "torch>=2.1",
+]
+dev = [
+    "pytest>=7.4",
+]
+
+[project.scripts]
+narrator = "narrator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

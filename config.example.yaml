@@ -1,0 +1,33 @@
+# Example narrator config. Pass with:  narrator run book.pdf -c config.example.yaml
+# CLI flags (e.g. --backend, --out) override values set here.
+
+input_pdf: null            # usually provided on the command line
+out_dir: audiobook
+backend: kokoro            # "kokoro" (real local TTS) or "silent" (dry run)
+sample_rate: 24000
+speed: 1.0
+narrator_voice: narrator
+male_voice_pool:
+- m1
+- m2
+- m3
+- m4
+female_voice_pool:
+- f1
+- f2
+- f3
+- f4
+neutral_voice_pool:
+- n1
+- n2
+voice_overrides:
+  Sherlock: m1
+  Watson: m2
+multi_voice: true
+min_chapter_chars: 200
+pauses:
+  sentence: 0.35
+  paragraph: 0.8
+  dialogue: 0.45
+  chapter_lead_in: 1.0
+  chapter_tail: 1.5
